@@ -1,6 +1,6 @@
 // Menyimpan pembungkusnya saja supaya layar "Tidak ada internet" bisa tampil.
 // Data jemaat dan kas tidak pernah disimpan di sini. Naikkan nomor SIMPANAN setiap kali isi folder ini berubah.
-const SIMPANAN = 'sialom-2';
+const SIMPANAN = 'sialom-3';
 const BERKAS = ['./', 'manifest.webmanifest', 'ikon-180.png', 'ikon-192.png', 'ikon-512.png'];
 
 self.addEventListener('install', e => {
