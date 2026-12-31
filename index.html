@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="id">
+<!-- Pembungkus PWA: memasang SIALOM di HP dan komputer, lalu membuka aplikasi di Apps Script.
+     Diletakkan di hosting biasa (HTTPS), bukan di Apps Script. Tidak menyimpan data jemaat atau sandi. -->
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>SIALOM Kolom 16</title>
+    <meta name="description" content="Sistem Administrasi Kolom 16 GMIM Sion Winangun">
+    <meta name="theme-color" content="#0C1B36">
+    <meta name="apple-mobile-web-app-title" content="SIALOM">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="ikon-192.png">
+    <link rel="apple-touch-icon" href="ikon-180.png">
+    <style>
+        * { box-sizing: border-box; margin: 0; }
+        [hidden] { display: none !important; }
+        body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; font: 16px/1.5 'Plus Jakarta Sans', system-ui, sans-serif; background: #0C1B36; color: #FFFFFF;
+            padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+        iframe { flex: 1; width: 100%; min-height: 0; border: 0; background: #F6F5F1; }
+        .layar { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; }
+        .layar img { width: 88px; height: 88px; }
+        h1 { font: 400 34px/1.2 Marcellus, Georgia, serif; }
+        .layar p { color: #DCCDAE; max-width: 34ch; }
+        button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 6px; font: inherit; font-weight: 600; cursor: pointer; background: #DCCDAE; color: #141C2C; }
+        button:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; }
+        #pasang { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 20px; }
+        #pasang p { flex: 1; font-size: 15px; line-height: 1.4; }
+        #tutup { background: transparent; color: #DCCDAE; padding: 0 12px; }
+    </style>
+</head>
+
+<body>
+    <div id="pasang" hidden>
+        <p id="ajakan">Pasang SIALOM di perangkat ini.</p>
+        <button id="tombolPasang">Pasang</button>
+        <button id="tutup">Nanti</button>
+    </div>
+    <main id="layar" class="layar">
+        <img src="ikon-192.png" alt="">
+        <h1>SIALOM</h1>
+        <p id="pesan" role="status">Membuka aplikasi...</p>
+        <button id="ulang" hidden>Coba lagi</button>
+    </main>
+
+    <script>
+        const ALAMAT = 'https://script.google.com/macros/s/AKfycbxt9BC31DPAuoixTFBCP9EumnxsGAz6vKjBQYeOZPNPTL6uW9JeAa1Xbdy44HLGEw/exec';
+        const $ = id => document.getElementById(id);
+        let bingkai = null;
+
+        function buka() {
+            if (bingkai) return;
+            if (!navigator.onLine) {
+                $('pesan').textContent = 'Tidak ada internet. SIALOM memerlukan internet supaya datanya selalu yang terbaru.';
+                $('ulang').hidden = false;
+                return;
+            }
+            $('pesan').textContent = 'Membuka aplikasi...';
+            $('ulang').hidden = true;
+            bingkai = document.createElement('iframe');
+            bingkai.title = 'SIALOM';
+            bingkai.src = ALAMAT;
+            bingkai.hidden = true;
+            bingkai.onload = () => {
+                // Internet bisa putus di tengah jalan; halaman galat browser juga memicu "load"
+                if (!navigator.onLine) { bingkai.remove(); bingkai = null; return buka(); }
+                $('layar').hidden = true;
+                bingkai.hidden = false;
+            };
+            document.body.append(bingkai);
+        }
+        $('ulang').onclick = buka;
+        addEventListener('online', buka);
+        buka();
+
+        // Ajakan memasang. Tidak muncul di aplikasi yang sudah terpasang atau setelah ditutup
+        const terpasang = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+        const ditutup = () => { try { return localStorage.getItem('sialom-pasang'); } catch (e) { return null; } };
+        const tutupAjakan = () => { $('pasang').hidden = true; try { localStorage.setItem('sialom-pasang', 'nanti'); } catch (e) { } };
+        let ajakan = null;
+        addEventListener('beforeinstallprompt', e => {
+            e.preventDefault();
+            ajakan = e;
+            if (!ditutup()) $('pasang').hidden = false;
+        });
+        $('tombolPasang').onclick = () => { $('pasang').hidden = true; ajakan.prompt(); };
+        $('tutup').onclick = tutupAjakan;
+        addEventListener('appinstalled', () => { $('pasang').hidden = true; });
+        // iPhone dan iPad tidak punya tombol pasang; hanya bisa lewat menu Bagikan
+        const ios = /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        if (ios && !terpasang && !ditutup()) {
+            $('ajakan').textContent = 'Untuk memasang: tekan Bagikan, lalu Tambah ke Layar Utama.';
+            $('tombolPasang').hidden = true;
+            $('tutup').textContent = 'Tutup';
+            $('pasang').hidden = false;
+        }
+
+        if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+    </script>
+</body>
+
+</html>
