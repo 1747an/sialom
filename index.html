@@ -61,6 +61,7 @@
             bingkai = document.createElement('iframe');
             bingkai.title = 'SIALOM';
             bingkai.src = ALAMAT;
+            bingkai.allow = 'web-share'; // tombol Bagikan di kartu ucapan
             bingkai.hidden = true;
             bingkai.onload = () => {
                 // Internet bisa putus di tengah jalan; halaman galat browser juga memicu "load"
